@@ -1,13 +1,20 @@
-import Mathlib
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Tactic.Ext
+import Mathlib.Tactic.SplitIfs
+import Lean.Elab.Tactic.Omega
 
 /-!
 # CRIM: the even-rank conjecture in the boundary-word model
 
-Author: Asandei Stefan-Alexandru
-Affiliation: Independent researcher
+Authors (in order):
+1. OpenAI GPT 6.1 Sol — Main contributor
+2. Asandei Stefan-Alexandru — Emotional Support
+3. Nistor Iulian — Emotional Support
 
 Companion to `crim_rank_proof.tex` (28 November 2026).
-This file has NOT been run. It requires Mathlib, but no project files are supplied.
+Checked with Lean 4.34.0 and Mathlib v4.34.0.
+It requires Mathlib, but no project files are supplied.
 No admitted proofs, extra axioms, or assumed kernel lemmas are introduced.
 
 A 1 is a row and a 0 is a column. A 1 is playable exactly when a 0
@@ -19,7 +26,7 @@ The passage between these words and integer partitions is described in the
 LaTeX document; Mathlib's integer-partition type is not used here.
 
 The finite certificate below contains all 401 summaries reachable by prepending
-bits to a 17-state automaton. `decide` checks its closure and kernel property.
+bits to a 17-state automaton. `decide +kernel` checks its closure and kernel property.
 Induction on an arbitrary list then lifts those checks to words of every length.
 No finite bound on the theorem's positions is assumed.
 -/
@@ -109,8 +116,8 @@ private def makeSummary (f : Q → Q) (g₀ g₁ : Q → Bool)
 
 /- The tables are data, not assumptions. Their required properties are proved
    below by finite, kernel-reduced `decide` checks. -/
-private def certificate : C → Summary :=
-  ![
+private def certificate (i : C) : Summary :=
+  (#[
     makeSummary ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] ![false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] ![false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] false false false false false,
     makeSummary ![0, 2, 4, 6, 2, 9, 3, 8, 6, 11, 12, 9, 10, 15, 12, 12, 10] ![false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] ![true, true, false, true, false, false, false, true, false, true, false, false, false, false, false, true, true] true false false true true,
     makeSummary ![1, 3, 5, 7, 8, 10, 8, 3, 6, 1, 13, 14, 14, 10, 12, 16, 15] ![false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] ![false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] false true true true true,
@@ -512,13 +519,13 @@ private def certificate : C → Summary :=
     makeSummary ![8, 6, 15, 3, 6, 12, 6, 6, 3, 8, 10, 12, 12, 12, 10, 10, 12] ![true, true, false, false, true, true, true, true, false, true, true, true, true, true, true, true, true] ![true, true, false, false, true, true, true, true, false, true, true, true, true, true, true, true, true] true false true true false,
     makeSummary ![15, 6, 8, 3, 6, 12, 6, 6, 3, 15, 10, 12, 12, 12, 10, 10, 12] ![false, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true] ![false, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true] true true true true false,
     makeSummary ![15, 8, 6, 6, 8, 15, 3, 3, 6, 12, 12, 15, 10, 10, 12, 12, 10] ![false, true, true, true, true, false, false, false, true, true, true, false, true, true, true, true, true] ![true, true, true, true, true, false, false, false, true, true, true, false, true, true, true, true, true] true false true true true
-  ]
+  ] : Array Summary)[i.val]
 
-private def nextFalse : C → C :=
-  ![1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 7, 31, 33, 35, 37, 39, 41, 43, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 63, 65, 67, 69, 70, 72, 74, 72, 21, 77, 78, 23, 81, 82, 84, 85, 87, 82, 90, 91, 93, 95, 97, 99, 100, 101, 35, 31, 104, 105, 33, 108, 110, 108, 35, 112, 41, 37, 114, 115, 117, 118, 120, 122, 123, 124, 125, 126, 128, 50, 131, 133, 135, 137, 139, 137, 142, 143, 52, 146, 147, 149, 150, 152, 147, 155, 156, 157, 58, 159, 160, 161, 62, 162, 163, 164, 21, 159, 166, 167, 168, 169, 72, 171, 172, 74, 175, 177, 175, 180, 77, 182, 183, 184, 84, 81, 187, 188, 190, 188, 84, 192, 85, 193, 194, 196, 197, 199, 201, 202, 203, 204, 205, 207, 97, 209, 211, 212, 214, 216, 214, 219, 220, 99, 222, 223, 110, 224, 104, 225, 226, 108, 228, 224, 112, 225, 114, 230, 231, 117, 232, 233, 234, 236, 230, 237, 238, 236, 239, 124, 240, 126, 241, 242, 243, 244, 50, 241, 246, 247, 248, 137, 250, 251, 139, 254, 256, 254, 259, 142, 261, 262, 263, 149, 146, 266, 268, 266, 149, 150, 270, 271, 273, 274, 276, 278, 279, 280, 281, 282, 284, 160, 162, 163, 63, 285, 286, 177, 171, 287, 288, 175, 290, 180, 292, 172, 294, 183, 190, 296, 187, 188, 297, 296, 192, 193, 299, 300, 196, 301, 302, 303, 305, 299, 306, 307, 305, 308, 203, 309, 205, 310, 311, 312, 97, 310, 314, 315, 214, 317, 318, 216, 321, 323, 321, 325, 219, 326, 327, 222, 328, 329, 228, 123, 232, 233, 331, 332, 333, 331, 334, 335, 336, 242, 337, 338, 256, 250, 339, 340, 254, 342, 259, 344, 251, 346, 262, 268, 348, 266, 349, 348, 270, 351, 352, 273, 353, 354, 355, 357, 351, 358, 357, 280, 359, 360, 284, 362, 292, 290, 363, 364, 294, 366, 297, 202, 301, 302, 369, 370, 371, 369, 372, 373, 374, 311, 375, 376, 323, 317, 377, 378, 321, 379, 325, 318, 327, 328, 373, 105, 333, 382, 383, 336, 382, 384, 344, 342, 385, 386, 346, 387, 349, 279, 353, 354, 390, 391, 392, 364, 393, 184, 371, 395, 374, 395, 396, 379, 397, 398, 383, 335, 386, 263, 400, 392, 400, 397]
+private def nextFalse (i : C) : C :=
+  (#[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 7, 31, 33, 35, 37, 39, 41, 43, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 63, 65, 67, 69, 70, 72, 74, 72, 21, 77, 78, 23, 81, 82, 84, 85, 87, 82, 90, 91, 93, 95, 97, 99, 100, 101, 35, 31, 104, 105, 33, 108, 110, 108, 35, 112, 41, 37, 114, 115, 117, 118, 120, 122, 123, 124, 125, 126, 128, 50, 131, 133, 135, 137, 139, 137, 142, 143, 52, 146, 147, 149, 150, 152, 147, 155, 156, 157, 58, 159, 160, 161, 62, 162, 163, 164, 21, 159, 166, 167, 168, 169, 72, 171, 172, 74, 175, 177, 175, 180, 77, 182, 183, 184, 84, 81, 187, 188, 190, 188, 84, 192, 85, 193, 194, 196, 197, 199, 201, 202, 203, 204, 205, 207, 97, 209, 211, 212, 214, 216, 214, 219, 220, 99, 222, 223, 110, 224, 104, 225, 226, 108, 228, 224, 112, 225, 114, 230, 231, 117, 232, 233, 234, 236, 230, 237, 238, 236, 239, 124, 240, 126, 241, 242, 243, 244, 50, 241, 246, 247, 248, 137, 250, 251, 139, 254, 256, 254, 259, 142, 261, 262, 263, 149, 146, 266, 268, 266, 149, 150, 270, 271, 273, 274, 276, 278, 279, 280, 281, 282, 284, 160, 162, 163, 63, 285, 286, 177, 171, 287, 288, 175, 290, 180, 292, 172, 294, 183, 190, 296, 187, 188, 297, 296, 192, 193, 299, 300, 196, 301, 302, 303, 305, 299, 306, 307, 305, 308, 203, 309, 205, 310, 311, 312, 97, 310, 314, 315, 214, 317, 318, 216, 321, 323, 321, 325, 219, 326, 327, 222, 328, 329, 228, 123, 232, 233, 331, 332, 333, 331, 334, 335, 336, 242, 337, 338, 256, 250, 339, 340, 254, 342, 259, 344, 251, 346, 262, 268, 348, 266, 349, 348, 270, 351, 352, 273, 353, 354, 355, 357, 351, 358, 357, 280, 359, 360, 284, 362, 292, 290, 363, 364, 294, 366, 297, 202, 301, 302, 369, 370, 371, 369, 372, 373, 374, 311, 375, 376, 323, 317, 377, 378, 321, 379, 325, 318, 327, 328, 373, 105, 333, 382, 383, 336, 382, 384, 344, 342, 385, 386, 346, 387, 349, 279, 353, 354, 390, 391, 392, 364, 393, 184, 371, 395, 374, 395, 396, 379, 397, 398, 383, 335, 386, 263, 400, 392, 400, 397] : Array C)[i.val]
 
-private def nextTrue : C → C :=
-  ![2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 6, 30, 32, 34, 36, 38, 40, 42, 10, 45, 47, 49, 51, 53, 55, 57, 59, 61, 59, 64, 66, 68, 18, 71, 73, 75, 76, 64, 64, 79, 80, 80, 83, 24, 86, 88, 89, 26, 92, 94, 96, 98, 24, 26, 102, 103, 32, 103, 106, 107, 109, 8, 111, 32, 32, 113, 38, 38, 116, 38, 119, 121, 40, 109, 38, 40, 127, 129, 130, 132, 134, 136, 138, 140, 141, 130, 144, 145, 145, 148, 53, 151, 153, 154, 55, 134, 158, 59, 59, 59, 16, 59, 59, 64, 165, 64, 59, 66, 59, 66, 170, 73, 73, 173, 174, 176, 178, 179, 181, 64, 173, 179, 185, 186, 80, 186, 189, 24, 191, 80, 80, 86, 86, 195, 86, 198, 200, 88, 189, 86, 88, 206, 206, 208, 210, 92, 213, 215, 217, 218, 208, 221, 80, 86, 88, 30, 106, 32, 32, 227, 109, 109, 229, 32, 36, 38, 38, 38, 38, 38, 119, 235, 119, 38, 40, 121, 119, 121, 38, 119, 127, 127, 127, 45, 245, 130, 127, 132, 127, 249, 138, 138, 252, 253, 255, 257, 258, 260, 130, 252, 258, 264, 265, 145, 267, 53, 269, 145, 151, 151, 272, 151, 275, 277, 153, 267, 151, 153, 283, 260, 59, 59, 64, 64, 64, 18, 71, 73, 73, 289, 176, 176, 291, 75, 293, 76, 295, 80, 185, 80, 189, 189, 298, 80, 86, 86, 86, 86, 86, 198, 304, 198, 86, 88, 200, 198, 200, 86, 198, 206, 206, 206, 313, 208, 206, 210, 316, 215, 215, 319, 320, 322, 218, 324, 217, 208, 319, 324, 86, 86, 198, 109, 330, 38, 119, 119, 119, 119, 119, 40, 38, 119, 127, 130, 47, 136, 138, 138, 341, 255, 255, 343, 140, 345, 141, 347, 145, 264, 267, 267, 350, 151, 151, 151, 151, 151, 275, 356, 275, 151, 277, 275, 151, 275, 361, 343, 66, 174, 176, 176, 179, 365, 367, 189, 368, 86, 198, 198, 198, 198, 198, 88, 86, 198, 206, 208, 94, 213, 215, 215, 322, 322, 322, 320, 380, 381, 86, 86, 229, 119, 119, 38, 119, 119, 132, 253, 255, 255, 258, 283, 388, 267, 389, 151, 275, 275, 153, 275, 295, 394, 298, 198, 198, 198, 198, 210, 322, 324, 399, 38, 38, 347, 350, 275, 275, 275, 381]
+private def nextTrue (i : C) : C :=
+  (#[2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 6, 30, 32, 34, 36, 38, 40, 42, 10, 45, 47, 49, 51, 53, 55, 57, 59, 61, 59, 64, 66, 68, 18, 71, 73, 75, 76, 64, 64, 79, 80, 80, 83, 24, 86, 88, 89, 26, 92, 94, 96, 98, 24, 26, 102, 103, 32, 103, 106, 107, 109, 8, 111, 32, 32, 113, 38, 38, 116, 38, 119, 121, 40, 109, 38, 40, 127, 129, 130, 132, 134, 136, 138, 140, 141, 130, 144, 145, 145, 148, 53, 151, 153, 154, 55, 134, 158, 59, 59, 59, 16, 59, 59, 64, 165, 64, 59, 66, 59, 66, 170, 73, 73, 173, 174, 176, 178, 179, 181, 64, 173, 179, 185, 186, 80, 186, 189, 24, 191, 80, 80, 86, 86, 195, 86, 198, 200, 88, 189, 86, 88, 206, 206, 208, 210, 92, 213, 215, 217, 218, 208, 221, 80, 86, 88, 30, 106, 32, 32, 227, 109, 109, 229, 32, 36, 38, 38, 38, 38, 38, 119, 235, 119, 38, 40, 121, 119, 121, 38, 119, 127, 127, 127, 45, 245, 130, 127, 132, 127, 249, 138, 138, 252, 253, 255, 257, 258, 260, 130, 252, 258, 264, 265, 145, 267, 53, 269, 145, 151, 151, 272, 151, 275, 277, 153, 267, 151, 153, 283, 260, 59, 59, 64, 64, 64, 18, 71, 73, 73, 289, 176, 176, 291, 75, 293, 76, 295, 80, 185, 80, 189, 189, 298, 80, 86, 86, 86, 86, 86, 198, 304, 198, 86, 88, 200, 198, 200, 86, 198, 206, 206, 206, 313, 208, 206, 210, 316, 215, 215, 319, 320, 322, 218, 324, 217, 208, 319, 324, 86, 86, 198, 109, 330, 38, 119, 119, 119, 119, 119, 40, 38, 119, 127, 130, 47, 136, 138, 138, 341, 255, 255, 343, 140, 345, 141, 347, 145, 264, 267, 267, 350, 151, 151, 151, 151, 151, 275, 356, 275, 151, 277, 275, 151, 275, 361, 343, 66, 174, 176, 176, 179, 365, 367, 189, 368, 86, 198, 198, 198, 198, 198, 88, 86, 198, 206, 208, 94, 213, 215, 215, 322, 322, 322, 320, 380, 381, 86, 86, 229, 119, 119, 38, 119, 119, 132, 253, 255, 255, 258, 283, 388, 267, 389, 151, 275, 275, 153, 275, 295, 394, 298, 198, 198, 198, 198, 210, 322, 324, 399, 38, 38, 347, 350, 275, 275, 275, 381] : Array C)[i.val]
 
 private def next (i : C) (b : Bool) : C :=
   if b then nextTrue i else nextFalse i
@@ -547,15 +554,18 @@ private def Good (s : Summary) : Prop :=
     finalState (s.run 0) = true → s.odd = false)
 
 private theorem certificate_initial : Same (certificate 0) initial := by
-  decide
+  unfold Same
+  decide +kernel
 
 private theorem certificate_closed :
     ∀ (i : C) (b : Bool), Same (prepend b (certificate i))
       (certificate (next i b)) := by
-  decide
+  unfold Same
+  decide +kernel
 
 private theorem certificate_good : ∀ i : C, Good (certificate i) := by
-  decide
+  unfold Good
+  decide +kernel
 
 private theorem summary_reachable (w : Word) :
     ∃ i : C, summarize w = certificate i := by
@@ -605,7 +615,7 @@ private theorem erase_eq_any (w : Word) (seen : Bool) (q : Q) :
            else (optionsAux (seen || b) w).map (fun v => b :: v))
       rw [summary_zero, summary_run, ih]
       cases h : (if b then hasZero w else seen) <;>
-        simp [h, anyAccepted, List.any_map, Function.comp_def, run]
+        simp [anyAccepted, List.any_map, Function.comp_def, run]
 
 private theorem any_true_iff {α : Type*} (f : α → Bool) (xs : List α) :
     xs.any f = true ↔ ∃ x, x ∈ xs ∧ f x = true := by
@@ -651,7 +661,11 @@ private theorem kernel_complete {w : Word} (hw : accepted w = false) :
   have hg := (summary_good w).1
   rw [← accepted_summary, hw] at hg
   have he : (summarize w).erase false 0 = true := by
-    cases h : (summarize w).erase false 0 <;> simp_all
+    cases h : (summarize w).erase false 0 with
+    | false =>
+        simp only [h, Bool.not_false] at hg
+        cases hg
+    | true => rfl
   exact (erase_spec w).mp he
 
 private theorem option_shorter (w : Word) (seen : Bool) (v : Word)
@@ -773,7 +787,7 @@ private theorem summary_odd (w : Word) :
   induction w with
   | nil => rfl
   | cons b w ih =>
-      change !(summarize w).odd = !oddLength w
+      change Bool.not ((summarize w).odd) = Bool.not (oddLength w)
       rw [ih]
 
 private theorem oddLength_false_iff (w : Word) :
@@ -834,3 +848,6 @@ theorem losing_has_even_rank (w : Word) (hn : Normalized w)
   omega
 
 end CRIM
+
+-- Audit the assumptions used by the main theorem.
+#print axioms CRIM.losing_has_even_rank
